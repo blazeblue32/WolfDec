@@ -14,6 +14,14 @@ void wolfdecSetNameCodePage(int codePage);
 // reach outside the output directory ("..", names containing separators, ...).
 char *wolfdecEntryName(const char *stored);
 
+// Switches DXArchive::KeyConv to ChaCha20 for the rest of this process. `key` is
+// 32 bytes and `nonce` 12 bytes.
+void wolfdecUseChaCha20(const unsigned char *key, const unsigned char *nonce);
+
+// Decrypts `data` if ChaCha20 is switched on and returns true, otherwise does
+// nothing and returns false.
+bool wolfdecStreamCipher(void *data, long long size, long long position);
+
 // Size of an open file. The stream position is preserved.
 unsigned long long wolfdecStreamSize(FILE *stream);
 

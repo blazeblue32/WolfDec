@@ -39,6 +39,10 @@ To build without installing:
 
 Differences from the Windows version:
 
+- Also extracts archives that use Wolf RPG's "ChaCha2 v1" encryption, detected from the archive header. The
+  anti-unpacking text that newer editors put in front of some data files is removed. This part is ported from
+  [UberWolf](https://github.com/Sinflower/UberWolf) (MIT License, see `src/linux/crypto/LICENSE.UberWolf`).
+  Wolf Pro and UberWolf's other newer schemes are not supported.
 - File names are converted from Shift-JIS (or UTF-8, if the archive says so) to UTF-8, including half-width katakana.
 - v2.281 and newer archives with an uncompressed header extract correctly (the Windows version fails on them).
 - A failed attempt leaves no partial files behind, and replacing existing files is confirmed first.

@@ -14,6 +14,9 @@ int modeCount();
 // Human readable name of a mode, e.g. "Wolf RPG v3.10".
 const char *modeName(int mode);
 
+// The mode an archive's header asks for, or -1 if it does not say (older games).
+int suggestedMode(const std::string &archive);
+
 // Entry point of the worker process: decrypts one archive into an existing,
 // empty directory. A wrong key can crash the decoder, which is why this never
 // runs inside the UI process. Returns the process exit code (0 = success).

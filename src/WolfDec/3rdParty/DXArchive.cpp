@@ -577,6 +577,11 @@ void DXArchive::KeyConv( void *Data, s64 Size, s64 Position, unsigned char *Key 
 		return ;
 	}
 
+#ifndef _WIN32
+	// Newer archive types replace this XOR with a stream cipher
+	if( wolfdecStreamCipher( Data, Size, Position ) ) return ;
+#endif
+
 	Position %= DXA_KEY_BYTES ;
 
 	if( Size < 0x100000000 )

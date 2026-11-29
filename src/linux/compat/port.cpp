@@ -1,5 +1,7 @@
 #include "port.h"
 
+#include "../crypto/chacha20.h"
+
 #include <iconv.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -10,6 +12,10 @@ namespace
 {
 const int CODEPAGE_UTF8 = 65001;
 int g_nameCodePage = 932;
+
+bool g_useChaCha20 = false;
+unsigned char g_chaChaKey[wolfdec::chacha20::KEY_BYTES];
+unsigned char g_chaChaNonce[wolfdec::chacha20::NONCE_BYTES];
 
 bool isValidUtf8(const std::string &text)
 {
@@ -89,6 +95,20 @@ char *wolfdecEntryName(const char *stored)
 	}
 
 	return duplicate(name);
+}
+
+void wolfdecUseChaCha20(const unsigned char *key, const unsigned char *nonce)
+{
+	memcpy(g_chaChaKey, key, sizeof(g_chaChaKey));
+	memcpy(g_chaChaNonce, nonce, sizeof(g_chaChaNonce));
+	g_useChaCha20 = true;
+}
+
+bool wolfdecStreamCipher(void *data, long long size, long long position)
+{
+	if (!g_useChaCha20) return false;
+	wolfdec::chacha20::crypt(g_chaChaKey, g_chaChaNonce, (uint32_t)position, (uint8_t *)data, (uint64_t)size);
+	return true;
 }
 
 unsigned long long wolfdecStreamSize(FILE *stream)

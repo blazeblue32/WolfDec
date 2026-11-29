@@ -90,15 +90,18 @@ void BatchRunner::startNextJob()
 		return;
 	}
 
-	// The key that worked last time is the most likely one for the next archive.
+	// Try what the archive's header asks for first, then the key that worked last
+	// time, which is the most likely one for the next archive.
 	m_modesToTry.clear();
 	if (m_forcedMode >= 0)
 		m_modesToTry.append(m_forcedMode);
 	else
 	{
-		if (m_lastGoodMode >= 0) m_modesToTry.append(m_lastGoodMode);
+		const int suggested = wolfdec::suggestedMode(QFile::encodeName(m_jobs[m_jobIndex].archive).toStdString());
+		if (suggested >= 0) m_modesToTry.append(suggested);
+		if (m_lastGoodMode >= 0 && m_lastGoodMode != suggested) m_modesToTry.append(m_lastGoodMode);
 		for (int mode = 0; mode < wolfdec::modeCount(); mode++)
-			if (mode != m_lastGoodMode) m_modesToTry.append(mode);
+			if (mode != suggested && mode != m_lastGoodMode) m_modesToTry.append(mode);
 	}
 
 	m_attempt = -1;
