@@ -40,6 +40,7 @@ To build without installing:
 Differences from the Windows version:
 
 - File names are converted from Shift-JIS (or UTF-8, if the archive says so) to UTF-8, including half-width katakana.
+- v2.281 and newer archives with an uncompressed header extract correctly (the Windows version fails on them).
 - A failed attempt leaves no partial files behind, and replacing existing files is confirmed first.
 - Archives containing file names that point outside the output folder are rejected.
 - Windows file attributes and creation times are not copied.

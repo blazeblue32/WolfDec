@@ -2627,6 +2627,10 @@ int DXArchive::DecodeArchive(TCHAR *ArchiveName, const TCHAR *OutputPath, const 
 		if( ( Head.Flags & DXA_FLAG_NO_HEAD_PRESS ) != 0 )
 		{
 			// 圧縮されていない場合は普通に読み込む
+#ifndef _WIN32
+			// The header sits after the file data, so move there first (as OpenArchiveFile does)
+			_fseeki64( ArcP, Head.FileNameTableStartAddress, SEEK_SET ) ;
+#endif
 			KeyConvFileRead( HeadBuffer, Head.HeadSize, ArcP, NoKey ? NULL : Key, 0 ) ;
 		}
 		else
