@@ -17,6 +17,9 @@
 #include "FileLib.h"
 #include <stdio.h>
 #include <windows.h>
+#ifndef _WIN32
+#include "port.h"
+#endif
 #include <string.h>
 
 // define -----------------------------
@@ -28,7 +31,9 @@
 #define MAX_ADDRESSLISTNUM	(1024 * 1024 * 1)		// スライド辞書の最大サイズ
 #define MAX_POSITION		(1 << 24)				// 参照可能な最大相対アドレス( 16MB )
 
+#ifdef _WIN32
 WCHAR sjis2utf8(const char* sjis);
+#endif
 
 // struct -----------------------------
 
@@ -324,6 +329,11 @@ int DXArchive::AddFileNameData( const TCHAR *FileName, u8 *FileNameTable )
 TCHAR *DXArchive::GetOriginalFileName( u8 *FileNameTable )
 {
 	const char *pName = ((char *)FileNameTable + *((u16 *)&FileNameTable[0]) * 4 + 4);
+
+#ifndef _WIN32
+	// Shift-JIS (or UTF-8) -> UTF-8, rejecting names that would escape the output folder
+	return wolfdecEntryName(pName);
+#endif
 
 	bool isMultiByte = false;
 	size_t nameLen = strlen(pName);
@@ -758,7 +768,7 @@ int DXArchive::DirectoryEncode( int CharCodeFormat, TCHAR *DirectoryName, u8 *Na
 				if( EncodeInfo->OutputStatus )
 				{
 					// 処理ファイル名をセット
-					wcscpy( EncodeInfo->ProcessFileName, FindData.cFileName ) ;
+					_tcscpy( EncodeInfo->ProcessFileName, FindData.cFileName ) ;
 
 					// ファイル数を増やす
 					EncodeInfo->CompFileNum ++ ;
@@ -1068,7 +1078,15 @@ int DXArchive::DirectoryDecode( u8 *NameP, u8 *DirP, u8 *FileP, DARC_HEAD *Head,
 
 		// そのディレクトリにカレントディレクトリを移す
 		pName = GetOriginalFileName(NameP + DirFile->NameAddress);
-		SetCurrentDirectory(pName) ;
+#ifndef _WIN32
+		if( !SetCurrentDirectory( pName ) )
+		{
+			delete[] pName ;
+			return -1 ;
+		}
+#else
+		SetCurrentDirectory( pName ) ;
+#endif
 		delete[] pName;
 	}
 
@@ -1088,7 +1106,11 @@ int DXArchive::DirectoryDecode( u8 *NameP, u8 *DirP, u8 *FileP, DARC_HEAD *Head,
 			if( File->Attributes & FILE_ATTRIBUTE_DIRECTORY )
 			{
 				// ディレクトリの場合は再帰をかける
+#ifndef _WIN32
+				if( DirectoryDecode( NameP, DirP, FileP, Head, ( DARC_DIRECTORY * )( DirP + File->DataAddress ), ArcP, Key, KeyString, KeyStringBytes, NoKey, KeyStringBuffer ) < 0 ) return -1 ;
+#else
 				DirectoryDecode( NameP, DirP, FileP, Head, ( DARC_DIRECTORY * )( DirP + File->DataAddress ), ArcP, Key, KeyString, KeyStringBytes, NoKey, KeyStringBuffer ) ;
+#endif
 			}
 			else
 			{
@@ -1105,6 +1127,9 @@ int DXArchive::DirectoryDecode( u8 *NameP, u8 *DirP, u8 *FileP, DARC_HEAD *Head,
 				TCHAR *pName = GetOriginalFileName(NameP + File->NameAddress);
 
 				DestP = _tfopen(pName, TEXT("wb"));
+#ifndef _WIN32
+				if( DestP == NULL ) return -1 ;
+#endif
 				// ファイル個別の鍵を作成
 				if( NoKey == false )
 				{
@@ -1224,6 +1249,10 @@ int DXArchive::DirectoryDecode( u8 *NameP, u8 *DirP, u8 *FileP, DARC_HEAD *Head,
 						else
 						{
 							u64 MoveSize, WriteSize ;
+#ifndef _WIN32
+							// A stored file larger than the whole archive means the key is wrong
+							if( File->DataSize > wolfdecStreamSize( ArcP ) ) return -1 ;
+#endif
 							
 							// 転送処理開始
 							WriteSize = 0 ;
@@ -1244,7 +1273,11 @@ int DXArchive::DirectoryDecode( u8 *NameP, u8 *DirP, u8 *FileP, DARC_HEAD *Head,
 				}
 				
 				// ファイルを閉じる
+#ifndef _WIN32
+				if( !wolfdecCloseOutput( DestP ) ) return -1 ;
+#else
 				fclose( DestP ) ;
+#endif
 
 				// バッファを開放する
 				free( Buffer ) ;
@@ -1393,16 +1426,16 @@ void DXArchive::EncodeStatusOutput( DARC_ENCODEINFO *EncodeInfo, bool Always )
 	EncodeStatusErase() ;
 
 	EncodeInfo->PrevDispTime = NowTime ;
-	wcscpy( FileNameBuffer, EncodeInfo->ProcessFileName ) ;
+	_tcscpy( FileNameBuffer, EncodeInfo->ProcessFileName ) ;
 	FileNameLength = _tcslen( EncodeInfo->ProcessFileName ) ;
 	if( FileNameLength > 50 )
 	{
-		wcsncpy( FileNameBuffer, EncodeInfo->ProcessFileName, 50 ) ;
-		wcscpy( &FileNameBuffer[ 50 ], TEXT("...") ) ;
+		_tcsncpy( FileNameBuffer, EncodeInfo->ProcessFileName, 50 ) ;
+		_tcscpy( &FileNameBuffer[ 50 ], TEXT("...") ) ;
 	}
 	wsprintf( StringBuffer, TEXT(" [%d/%d] %d%%%%  %s"), EncodeInfo->CompFileNum, EncodeInfo->TotalFileNum, EncodeInfo->CompFileNum * 100 / EncodeInfo->TotalFileNum, FileNameBuffer);
 	LogStringLength = _tcslen( StringBuffer ) ;
-	wprintf( StringBuffer ) ;
+	_tprintf( StringBuffer ) ;
 }
 
 // ハフマン圧縮をする前後のサイズを取得する
@@ -2156,7 +2189,7 @@ int DXArchive::EncodeArchive(TCHAR *OutputFileName, TCHAR **FileOrDirectoryPath,
 			if( EncodeInfo.OutputStatus )
 			{
 				// 処理ファイル名をセット
-				wcscpy( EncodeInfo.ProcessFileName, FindData.cFileName ) ;
+				_tcscpy( EncodeInfo.ProcessFileName, FindData.cFileName ) ;
 
 				// ファイル数を増やす
 				EncodeInfo.CompFileNum ++ ;
@@ -2579,6 +2612,10 @@ int DXArchive::DecodeArchive(TCHAR *ArchiveName, const TCHAR *OutputPath, const 
 		// バージョン検査
 		if( Head.Version > DXA_VER || Head.Version < DXA_VER_MIN ) goto ERR ;
 
+#ifndef _WIN32
+		wolfdecSetNameCodePage( (int)Head.CharCodeFormat ) ;
+#endif
+
 		// 鍵処理が行われていないかを取得する
 		NoKey = ( Head.Flags & DXA_FLAG_NO_KEY ) != 0 ;
 		
@@ -2641,7 +2678,11 @@ int DXArchive::DecodeArchive(TCHAR *ArchiveName, const TCHAR *OutputPath, const 
 	}
 
 	// アーカイブの展開を開始する
+#ifndef _WIN32
+	if( DirectoryDecode( NameP, DirP, FileP, &Head, ( DARC_DIRECTORY * )DirP, ArcP, Key, KeyString, KeyStringBytes, NoKey, KeyStringBuffer ) < 0 ) goto ERR ;
+#else
 	DirectoryDecode( NameP, DirP, FileP, &Head, ( DARC_DIRECTORY * )DirP, ArcP, Key, KeyString, KeyStringBytes, NoKey, KeyStringBuffer ) ;
+#endif
 	
 	// ファイルを閉じる
 	fclose( ArcP ) ;
@@ -3972,6 +4013,7 @@ s64 DXArchiveFile::Size( void )
 
 
 
+#ifdef _WIN32
 WCHAR sjis2utf8(const char* sjis)
 {
 	LPCCH pSJIS = (LPCCH)sjis;
@@ -3983,3 +4025,4 @@ WCHAR sjis2utf8(const char* sjis)
 	delete[] pUTF8;
 	return utf8;
 }
+#endif

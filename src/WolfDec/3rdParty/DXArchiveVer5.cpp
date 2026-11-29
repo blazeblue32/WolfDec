@@ -14,6 +14,9 @@
 #include "DXArchiveVer5.h"
 #include <stdio.h>
 #include <windows.h>
+#ifndef _WIN32
+#include "port.h"
+#endif
 #include <string.h>
 
 // define -----------------------------
@@ -25,7 +28,9 @@
 #define MAX_ADDRESSLISTNUM_VER5	(1024 * 1024 * 1)		// スライド辞書の最大サイズ
 #define MAX_POSITION_VER5		(1 << 24)				// 参照可能な最大相対アドレス( 16MB )
 
+#ifdef _WIN32
 WCHAR sjis2utf8_(const char* sjis);
+#endif
 
 // struct -----------------------------
 
@@ -348,6 +353,11 @@ int DXArchive_VER5::AddFileNameData( const TCHAR *FileName, u8 *FileNameTable )
 TCHAR *DXArchive_VER5::GetOriginalFileName( u8 *FileNameTable )
 {
 	const char *pName = ((char *)FileNameTable + *((u16 *)&FileNameTable[0]) * 4 + 4);
+
+#ifndef _WIN32
+	// Shift-JIS (or UTF-8) -> UTF-8, rejecting names that would escape the output folder
+	return wolfdecEntryName(pName);
+#endif
 
 	bool isMultiByte = false;
 	size_t nameLen = strlen(pName);
@@ -886,7 +896,15 @@ int DXArchive_VER5::DirectoryDecode( u8 *NameP, u8 *DirP, u8 *FileP, DARC_HEAD_V
 		
 		// そのディレクトリにカレントディレクトリを移す
 		pName = GetOriginalFileName(NameP + DirFile->NameAddress);
+#ifndef _WIN32
+		if( !SetCurrentDirectory( pName ) )
+		{
+			delete[] pName ;
+			return -1 ;
+		}
+#else
 		SetCurrentDirectory( pName ) ;
+#endif
 		delete[] pName;
 	}
 
@@ -904,7 +922,11 @@ int DXArchive_VER5::DirectoryDecode( u8 *NameP, u8 *DirP, u8 *FileP, DARC_HEAD_V
 			if( File->Attributes & FILE_ATTRIBUTE_DIRECTORY )
 			{
 				// ディレクトリの場合は再帰をかける
+#ifndef _WIN32
+				if( DirectoryDecode( NameP, DirP, FileP, Head, ( DARC_DIRECTORY_VER5 * )( DirP + File->DataAddress ), ArcP, Key ) < 0 ) return -1 ;
+#else
 				DirectoryDecode( NameP, DirP, FileP, Head, ( DARC_DIRECTORY_VER5 * )( DirP + File->DataAddress ), ArcP, Key ) ;
+#endif
 			}
 			else
 			{
@@ -920,6 +942,9 @@ int DXArchive_VER5::DirectoryDecode( u8 *NameP, u8 *DirP, u8 *FileP, DARC_HEAD_V
 				// ファイルを開く
 				TCHAR *pName = GetOriginalFileName(NameP + File->NameAddress);
 				DestP = _tfopen( pName, TEXT("wb") ) ;
+#ifndef _WIN32
+				if( DestP == NULL ) return -1 ;
+#endif
 				delete[] pName;
 				
 				// データがある場合のみ転送
@@ -965,6 +990,10 @@ int DXArchive_VER5::DirectoryDecode( u8 *NameP, u8 *DirP, u8 *FileP, DARC_HEAD_V
 						// 転送処理開始
 						{
 							u32 MoveSize, WriteSize ;
+#ifndef _WIN32
+							// A stored file larger than the whole archive means the key is wrong
+							if( File->DataSize > wolfdecStreamSize( ArcP ) ) return -1 ;
+#endif
 							
 							WriteSize = 0 ;
 							while( WriteSize < File->DataSize )
@@ -991,7 +1020,11 @@ int DXArchive_VER5::DirectoryDecode( u8 *NameP, u8 *DirP, u8 *FileP, DARC_HEAD_V
 				}
 				
 				// ファイルを閉じる
+#ifndef _WIN32
+				if( !wolfdecCloseOutput( DestP ) ) return -1 ;
+#else
 				fclose( DestP ) ;
+#endif
 
 				// バッファを開放する
 				free( Buffer ) ;
@@ -1917,7 +1950,11 @@ int DXArchive_VER5::DecodeArchive(TCHAR *ArchiveName, const TCHAR *OutputPath, c
 	}
 
 	// アーカイブの展開を開始する
+#ifndef _WIN32
+	if( DirectoryDecode( NameP, DirP, FileP, &Head, ( DARC_DIRECTORY_VER5 * )DirP, ArcP, Key ) < 0 ) goto ERR ;
+#else
 	DirectoryDecode( NameP, DirP, FileP, &Head, ( DARC_DIRECTORY_VER5 * )DirP, ArcP, Key ) ;
+#endif
 	
 	// ファイルを閉じる
 	fclose( ArcP ) ;
@@ -2952,6 +2989,7 @@ int DXArchiveFile_VER5::Size( void )
 
 
 
+#ifdef _WIN32
 WCHAR sjis2utf8_(const char* sjis)
 {
 	LPCCH pSJIS = (LPCCH)sjis;
@@ -2963,4 +3001,5 @@ WCHAR sjis2utf8_(const char* sjis)
 	delete[] pUTF8;
 	return utf8;
 }
+#endif
 

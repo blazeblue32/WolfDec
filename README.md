@@ -8,9 +8,41 @@ The decryption is done using a slightly modified version of
 
 ----------
 
-### Usage ###
+### Usage (Windows) ###
 Just drag and drop one or more *.wolf* file[s] onto the executable to extract them.
 
+
+### Linux ###
+A native version with a graphical interface. No Wine and no Japanese locale needed.
+
+**Requirements:** a C++17 compiler, CMake 3.21 or newer, and Qt 6.5 or newer with its SVG plugin.
+
+| Distribution | Packages |
+|---|---|
+| Arch, CachyOS | `base-devel cmake qt6-base qt6-svg` |
+| Debian, Ubuntu | `build-essential cmake qt6-base-dev qt6-svg-plugins` |
+| Fedora | `gcc-c++ cmake qt6-qtbase-devel qt6-qtsvg` |
+
+**Install** (builds the program and adds it to your application menu, under `~/.local`):
+
+    ./install.sh
+
+**Use:** open WolfDec, drop `.wolf` files or a whole game folder onto the window, and press *Extract*.
+Each archive is extracted into a folder of the same name next to it, or into a folder you choose.
+The game version is detected automatically. `.wolf` files can also be opened with WolfDec from your file manager.
+
+To build without installing:
+
+    cmake -S . -B build
+    cmake --build build
+    ./build/wolfdec
+
+Differences from the Windows version:
+
+- File names are converted from Shift-JIS (or UTF-8, if the archive says so) to UTF-8, including half-width katakana.
+- A failed attempt leaves no partial files behind, and replacing existing files is confirmed first.
+- Archives containing file names that point outside the output folder are rejected.
+- Windows file attributes and creation times are not copied.
 
 # NOTICE:
 **For new games and Wolf Pro support please use the new application [UberWolf](https://github.com/Sinflower/UberWolf)**

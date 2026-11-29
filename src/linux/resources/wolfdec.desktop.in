@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=WolfDec
+GenericName=Wolf RPG Archive Extractor
+Comment=Decrypt and unpack Wolf RPG archives
+Exec="@CMAKE_INSTALL_FULL_BINDIR@/wolfdec" %F
+Icon=wolfdec
+Terminal=false
+Categories=Utility;Archiving;
+MimeType=application/x-wolfrpg-archive;
+Keywords=wolf;rpg;decrypt;unpack;extract;
+StartupWMClass=wolfdec

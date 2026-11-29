@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8f9dff"/>
+      <stop offset="1" stop-color="#4234a8"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bg)"/>
+  <!-- wolf head -->
+  <path fill="#ffffff" d="M28 24 L50 42 L64 38 L78 42 L100 24 L96 58 L106 72 L86 80 L72 106 L56 106 L42 80 L22 72 L32 58 Z"/>
+  <path fill="#c9ceff" d="M34 33 L47 44 L36 54 Z M94 33 L81 44 L92 54 Z"/>
+  <!-- eyes and nose -->
+  <path fill="#2b2170" d="M43 62 L56 66 L52 72 L45 70 Z M85 62 L72 66 L76 72 L83 70 Z M55 91 L73 91 L64 101 Z"/>
+</svg>
